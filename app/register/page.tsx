@@ -74,10 +74,27 @@ export default function Register() {
         }
       }
 
-      alert("Pendaftaran berhasil! Selamat datang di TrocTalent.");
-      router.push("/dashboard");
+      if (authData.session) {
+        alert("Pendaftaran berhasil! Selamat datang di TrocTalent.");
+        router.push("/dashboard");
+        router.refresh();
+      } else {
+        alert("Pendaftaran berhasil! Jika aktivasi email aktif, silakan periksa email Anda sebelum login.");
+        router.push("/login");
+      }
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : "Gagal melakukan pendaftaran. Silakan coba lagi.");
+      if (err instanceof Error) {
+        const msg = err.message.toLowerCase();
+        if (msg.includes("failed to fetch")) {
+          setErrorMsg("Gagal terhubung ke server Supabase. Domain project belum aktif atau URL di .env.local belum sesuai.");
+        } else if (msg.includes("user already registered")) {
+          setErrorMsg("Email ini sudah terdaftar. Silakan langsung masuk di halaman Login.");
+        } else {
+          setErrorMsg(err.message);
+        }
+      } else {
+        setErrorMsg("Gagal melakukan pendaftaran. Silakan coba lagi.");
+      }
     } finally {
       setLoading(false);
     }

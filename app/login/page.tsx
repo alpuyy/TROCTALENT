@@ -18,7 +18,7 @@ export default function Login() {
     setLoading(true);
 
     try {
-      const { error } = await supabase.auth.signInWithPassword({
+      const { data, error } = await supabase.auth.signInWithPassword({
         email,
         password,
       });
@@ -27,9 +27,25 @@ export default function Login() {
         throw new Error(error.message);
       }
 
-      router.push("/dashboard");
+      if (data?.session) {
+        router.push("/dashboard");
+        router.refresh();
+      }
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : "Gagal masuk. Periksa kembali email dan password Anda.");
+      if (err instanceof Error) {
+        const msg = err.message.toLowerCase();
+        if (msg.includes("failed to fetch")) {
+          setErrorMsg("Gagal terhubung ke database Supabase. Domain project belum aktif/paused atau URL di .env.local belum sesuai.");
+        } else if (msg.includes("invalid login credentials")) {
+          setErrorMsg("Email atau password salah. Jika belum punya akun, silakan klik 'Daftar di sini'.");
+        } else if (msg.includes("email not confirmed")) {
+          setErrorMsg("Email belum dikonfirmasi. Silakan cek inbox/spam email Anda atau nonaktifkan 'Confirm email' di pengaturan Supabase.");
+        } else {
+          setErrorMsg(err.message);
+        }
+      } else {
+        setErrorMsg("Gagal masuk. Periksa kembali email dan password Anda.");
+      }
     } finally {
       setLoading(false);
     }
